@@ -76,13 +76,36 @@ impl OptsCommon {
         debug!("Git commit: {}", env!("GIT_COMMIT"));
         debug!("Source timestamp: {}", env!("SOURCE_TIMESTAMP"));
         debug!("Compiler version: {}", env!("RUSTC_VERSION"));
-        Ok(())
+        install_crypto_provider()
     }
+}
+
+fn install_crypto_provider() -> anyhow::Result<()> {
+    if rustls::crypto::CryptoProvider::get_default().is_none() {
+        // Another caller may install the process-wide provider concurrently.
+        let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
+    }
+    ensure!(
+        rustls::crypto::CryptoProvider::get_default().is_some(),
+        "Could not install rustls crypto provider"
+    );
+    Ok(())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn default_crypto_provider_prefers_hybrid_key_exchange() {
+        install_crypto_provider().unwrap();
+
+        let provider = rustls::crypto::CryptoProvider::get_default().unwrap();
+        assert_eq!(
+            provider.kx_groups.first().map(|group| group.name()),
+            Some(rustls::NamedGroup::X25519MLKEM768)
+        );
+    }
 
     #[test]
     fn backup_errors_and_other_modules_warnings_remain_visible() {

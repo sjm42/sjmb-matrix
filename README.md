@@ -56,8 +56,10 @@ the homeserver must be an HTTP/HTTPS URL without embedded credentials, query par
 for remote homeservers: HTTP is retained for local or otherwise trusted deployments and sends credentials unencrypted.
 Keep the populated config outside version control with permissions restricted to the operating-system account running the service.
 
-Database TLS policy follows the connection string's `sslmode`; the bot does not disable TLS. For a local connection
-where TLS is deliberately unnecessary, append `?sslmode=disable` (or `&sslmode=disable` after existing options).
+SQLx uses Rustls with AWS-LC for PostgreSQL TLS, with support for hybrid `X25519MLKEM768` key exchange in TLS 1.3.
+The connection string's `sslmode` controls TLS policy and defaults to `prefer`. Use `sslmode=verify-full` to require
+TLS and verify the server certificate and hostname. For local connections where TLS is unnecessary, append
+`?sslmode=disable` (or `&sslmode=disable` after existing options).
 
 ## Matrix setup
 
@@ -283,7 +285,7 @@ cargo update --dry-run
 cargo outdated --root-deps-only
 ```
 
-When updating `sqlx`, keep the Tokio runtime and Rustls TLS features enabled alongside PostgreSQL support.
+When updating `sqlx`, keep `runtime-tokio` and `tls-rustls-aws-lc-rs` enabled alongside PostgreSQL support.
 
 ## License
 
